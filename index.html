@@ -22,6 +22,12 @@ footer{color:var(--mo);font-size:13px;margin-top:16px}a{color:var(--nhan)}
 .o.T{background:#15804a;color:#fff}.o.H{background:#6b7280;color:#fff}.o.B{background:#b45309;color:#fff}
 .ss{display:grid;grid-template-columns:1fr 36px 80px 36px 1fr;gap:6px;align-items:center;text-align:center;font-size:13px;padding:5px 0}
 .ss i{height:6px;border-radius:3px;background:var(--nhan)}.ss i:first-child{justify-self:end}.ss i:last-child{background:#3b82a6}
+h1{background:linear-gradient(135deg,#064e3b,#10a564);color:#fff;border-radius:16px;padding:18px;font-size:26px}
+.tran{border-radius:14px;box-shadow:0 2px 10px #0002;transition:border-color .2s}.tran:hover,.tran[open]{border-color:var(--nhan)}
+summary{font-weight:600}button,select,input{border-radius:999px}button.chon{background:var(--nhan);color:#fff}
+th{color:var(--mo);font-weight:600}.hop{background:var(--bg)}
+.vip{border:2px solid #f5b301;border-radius:14px;padding:14px;margin:12px 0;text-align:center;background:linear-gradient(135deg,#f5b30133,#f5b30108);box-shadow:0 0 18px #f5b30155}
+.vip b{display:block;font-size:24px;margin:6px 0}.vip span{font-size:12px;font-weight:700;letter-spacing:1px;color:#d99a00}
 </style></head><body><main>
 <h1>⚽ Kèo Hôm Nay</h1>
 <div class="thanh"><button id="live" class="chon">Trong trận</button><button id="sap-da">Sắp đá 24h</button><button id="tai">↻ Tải lại</button></div>
@@ -116,18 +122,30 @@ function moHinh(x,a,b,d){
   const ba=[tong(y=>y.i>y.j),tong(y=>y.i===y.j),tong(y=>y.i<y.j)],tn=[esc(x.teams.home.name)+" thắng","Hòa",esc(x.teams.away.name)+" thắng"];
   let h=`<div class="hop"><h3>Ước tính từ phong độ</h3><div class="ba">${ba.map((v,i)=>`<div>${tn[i]}<b>${pt(v)}</b></div>`).join("")}</div><div class="vach">${ba.map(v=>`<i style="flex:${v}"></i>`).join("")}</div>Tỷ số dễ xảy ra<br>${[...o].sort((m,n)=>n.p-m.p).slice(0,3).map(y=>`<span class="o">${y.i} - ${y.j} · ${pt(y.p)}</span>`).join("")}<br>Bàn kỳ vọng ${so(l1)} - ${so(l2)}`;
   if(a.goc!=null&&b.goc!=null)h+=` · Tổng góc trung bình ${so(a.goc+b.goc)}`;
-  const chon=(nhan,v,cua,ten,gt,dau)=>{
-    if(!v||v.line==null)return;
-    const p=cua.map((c,i)=>phanThang(o,(y,L)=>gt(y,L)*(i?-1:1),v.line)),i=p[0]>=p[1]?0:1,muc=i&&dau?-v.line:v.line;
-    h+=`<br>${nhan}: <b>${ten[i]} ${dau&&muc>0?"+":""}${muc||0}</b> · phần thắng ước tính ${pt(p[i])}${v[cua[i]]?` · odds ${v[cua[i]]} (cần ${pt(1/v[cua[i]])} để hòa vốn)`:""}`;
-  };
-  chon("Tài/Xỉu",d?.goal_line?.closing,["over","under"],["Tài","Xỉu"],(y,L)=>y.i+y.j-L,false);
-  chon("Chấp",d?.asian_handicap?.closing,["home","away"],[esc(x.teams.home.name),esc(x.teams.away.name)],(y,L)=>y.i-y.j+L,true);
   return h+"<br><small>Mô hình Poisson đơn giản, chưa xét đội hình, chấn thương, sân nhà hay độ mạnh đối thủ.</small></div>";
 }
 function soSanh(x,a,b){
   const w=(v,u)=>v==null?0:v/Math.max(v,u||0,.1)*100;
   return `<div class="hop"><h3>${esc(x.teams.home.name)} · TB/trận · ${esc(x.teams.away.name)}</h3>${[["ghi","Bàn ghi"],["thua","Bàn thua"],["goc","Phạt góc"],["vang","Thẻ vàng"]].map(([k,n])=>`<div class="ss"><i style="width:${w(a[k],b[k])}%"></i><b>${so(a[k])}</b><span>${n}</span><b>${so(b[k])}</b><i style="width:${w(b[k],a[k])}%"></i></div>`).join("")}</div>`;
+}
+function deXuat(x,a,b,d){
+  if(a.n<5||b.n<5)return `<div class="vip"><span>★ KÈO ĐỀ XUẤT</span><b>Chưa đủ dữ liệu</b></div>`;
+  const o=poisson((a.ghi+b.thua)/2,(b.ghi+a.thua)/2),ds=[];
+  for(const [k,cua,ten,gt,dau] of [["goal_line",["over","under"],["Tài","Xỉu"],(y,L)=>y.i+y.j-L,1],["asian_handicap",["home","away"],[esc(x.teams.home.name),esc(x.teams.away.name)],(y,L)=>y.i-y.j+L,-1]]){
+    const v=d?.[k]?.closing,m=d?.[k]?.opening;
+    if(!v||v.line==null)continue;
+    const pa=xacSuat(m,cua),pb=xacSuat(v,cua);
+    const huong=pa&&pb?(v.line-m.line)*dau||pb[0]-pa[0]:0;
+    cua.forEach((c,i)=>{
+      if(!v[c])return;
+      const p=phanThang(o,(y,L)=>gt(y,L)*(i?-1:1),v.line),muc=k==="goal_line"?v.line:(i?-v.line:v.line)||0;
+      ds.push({ten:`${ten[i]} ${k!=="goal_line"&&muc>0?"+":""}${muc}`,p,gia:v[c],loi:p*v[c]-1,cung:huong!==0&&(huong>0?0:1)===i});
+    });
+  }
+  // ưu tiên kèo mà mô hình và biến động thị trường cùng hướng
+  const tot=ds.filter(k=>k.loi>0).sort((m,n)=>n.cung-m.cung||n.loi-m.loi)[0];
+  if(!tot)return `<div class="vip"><span>★ KÈO ĐỀ XUẤT</span><b>Bỏ qua trận này</b>Không cửa nào có giá đủ tốt</div>`;
+  return `<div class="vip"><span>★ KÈO ĐỀ XUẤT</span><b>${tot.ten} @ ${tot.gia}</b>Phần thắng ước tính ${(tot.p*100).toFixed(1)}%<br><small>${tot.cung?"Kèo thị trường dịch chuyển cùng hướng":"Thị trường chưa ủng hộ, độ tin cậy thấp"} · Không đảm bảo thắng</small></div>`;
 }
 function theDoi(ten,f){
   const nhan=m=>`<span class="o ${kq(m)}">${kq(m)}</span>`;
@@ -138,6 +156,7 @@ async function themPhongDo(o,x,d){
   try{
     const {home,away}=x.teams;
     const [a,b]=(await Promise.all([home,away].map(t=>lay("/api/phong-do/"+t.id)))).map((ds,i)=>phongDo(ds,[home,away][i].id));
+    o.insertAdjacentHTML("afterbegin",deXuat(x,a,b,d));
     hop.innerHTML=soSanh(x,a,b)+moHinh(x,a,b,d)+theDoi(home.name,a)+theDoi(away.name,b);
   }catch(err){hop.textContent=err.message;}
 }
@@ -148,7 +167,7 @@ async function keo(e){
     if(!d)throw new Error("Chưa có kèo cho trận này.");
     const oKeo=(v,c)=>v?(v.line!=null?`[${v.line}] `:"")+c.map(k=>v[k]??"-").join(" / "):"-";
     o.innerHTML="<table><tr><th>Loại</th><th>Mở kèo</th><th>Trước trận</th><th>Trong trận</th></tr>"+
-      LOAI.map(([k,ten,c])=>`<tr><td>${ten}</td>${["opening","closing","inplay"].map(g=>`<td>${esc(oKeo(d[k]?.[g],c))}</td>`).join("")}</tr>`).join("")+"</table>"+phanTich(d,tab==="live");
+      LOAI.map(([k,ten,c])=>`<tr><td>${ten}</td>${["opening","closing","inplay"].map(g=>`<td>${esc(oKeo(d[k]?.[g],c))}</td>`).join("")}</tr>`).join("")+"</table>"+(tab==="live"?phanTich(d,true):"");
     if(tab!=="live")await themPhongDo(o,tran.find(x=>String(x.id)===e.dataset.id),d);
   }catch(x){o.textContent=x.message;}
 }
