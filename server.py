@@ -39,7 +39,6 @@ class Web(BaseHTTPRequestHandler):
     def do_GET(self):
         p = self.path.split("?")[0]
         odds = re.fullmatch(r"/api/odds/(\d+)", p)
-        doi = re.fullmatch(r"/api/phong-do/(\d+)", p)
         if p == "/":
             self.gui(200, TRANG.read_bytes(), "text/html")
         elif p == "/api/live":
@@ -48,8 +47,6 @@ class Web(BaseHTTPRequestHandler):
             # làm tròn 10 phút để cache dùng lại được
             t = int(time.time()) // 600 * 600
             self.gui(*goi_api(f"/fixtures?status=scheduled&start_time={t}&end_time={t + 86400}&per_page=100", 600))
-        elif doi:
-            self.gui(*goi_api(f"/teams/{doi[1]}/fixtures?status=finished&per_page=10", 3600))
         elif odds:
             self.gui(*goi_api(f"/fixtures/{odds[1]}/odds", 60))
         else:
