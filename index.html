@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kèo Hôm Nay</title>
+<style>
+:root{--bg:#f4f7f5;--card:#fff;--fg:#14231b;--mo:#66756c;--nhan:#0c7a47;--vien:#dbe4de;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1512;--card:#17211c;--fg:#e6efe9;--mo:#93a59b;--nhan:#3fcf8a;--vien:#27352d;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:16px}h1{margin:8px 0;color:var(--nhan)}
+.thanh{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+button,input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--vien);border-radius:8px;padding:8px 12px}
+button{cursor:pointer}.chon{border-color:var(--nhan);color:var(--nhan);font-weight:600}input{flex:1;min-width:140px}
+.tran{background:var(--card);border:1px solid var(--vien);border-radius:10px;margin-bottom:8px;padding:10px 12px}
+summary{cursor:pointer}small{color:var(--mo)}
+.cuon{overflow-x:auto}table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}
+td,th{border-top:1px solid var(--vien);padding:6px;text-align:left;white-space:nowrap}
+footer{color:var(--mo);font-size:13px;margin-top:16px}a{color:var(--nhan)}
+</style></head><body><main>
+<h1>⚽ Kèo Hôm Nay</h1>
+<div class="thanh"><button id="live" class="chon">Trong trận</button><button id="sap-da">Sắp đá 24h</button><button id="tai">↻ Tải lại</button></div>
+<div class="thanh"><input id="tim" placeholder="Tìm đội hoặc giải"><select id="giai"></select></div>
+<p id="tt"></p><div id="ds"></div>
+<footer><a href="https://5dollarfootballapi.com">Football data by 5DollarFootballAPI</a> · Odds thập phân Bet365 · Chỉ để tham khảo, không nhận cược.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let tab="live",tran=[];
+async function lay(url){
+  const r=await fetch(url),j=await r.json();
+  if(!j.success)throw new Error(r.status===429?"Hết lượt gọi API, thử lại sau.":j.error?.message||"Lỗi "+r.status);
+  return j.data;
+}
+async function tai(){
+  const t=tab;$("tt").textContent="Đang tải…";
+  try{
+    const d=await lay("/api/"+t);if(t!==tab)return;
+    tran=d;
+    const cu=$("giai").value,ten=[...new Set(d.map(x=>x.league.name))].sort();
+    $("giai").innerHTML='<option value="">Tất cả giải</option>'+ten.map(n=>`<option>${esc(n)}</option>`).join("");
+    if(ten.includes(cu))$("giai").value=cu;
+    $("tt").textContent="Cập nhật lúc "+new Date().toLocaleTimeString("vi-VN");
+    ve();
+  }catch(e){if(t===tab){$("tt").textContent=e.message;}}
+}
+function ve(){
+  const q=$("tim").value.toLowerCase(),g=$("giai").value;
+  const loc=tran.filter(x=>(!g||x.league.name===g)&&`${x.teams.home.name} ${x.teams.away.name} ${x.league.name}`.toLowerCase().includes(q));
+  const mo=new Set([...document.querySelectorAll("details[open]")].map(e=>e.dataset.id));
+  $("ds").innerHTML=loc.map(x=>{
+    const gio=tab==="live"
+      ?`${x.status_code==="half"?"Nghỉ giữa hiệp":esc(x.status_code)+"'"} · <b>${x.goals.home??0} - ${x.goals.away??0}</b> · góc ${x.corners?.home??"-"}-${x.corners?.away??"-"}`
+      :new Date(x.kickoff_utc).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"});
+    return `<details class="tran" data-id="${x.id}"><summary><small>${esc(x.league.name)}</small><br>${esc(x.teams.home.name)} vs ${esc(x.teams.away.name)}<br><small>${gio}</small></summary><div class="cuon">Đang tải kèo…</div></details>`;
+  }).join("")||"<p>Không có trận phù hợp.</p>";
+  document.querySelectorAll("details").forEach(e=>{
+    e.ontoggle=()=>e.open&&keo(e);
+    if(mo.has(e.dataset.id))e.open=true;
+  });
+}
+const LOAI=[["1x2","1X2 (chủ / hòa / khách)",["home","draw","away"]],["asian_handicap","Chấp châu Á (chủ / khách)",["home","away"]],["goal_line","Tài / Xỉu",["over","under"]],["corner_line","Phạt góc (tài / xỉu)",["over","under"]]];
+async function keo(e){
+  const o=e.querySelector(".cuon");
+  try{
+    const d=(await lay("/api/odds/"+e.dataset.id)).bookmakers[0]?.odds;
+    if(!d)throw new Error("Chưa có kèo cho trận này.");
+    const oKeo=(v,c)=>v?(v.line!=null?`[${v.line}] `:"")+c.map(k=>v[k]??"-").join(" / "):"-";
+    o.innerHTML="<table><tr><th>Loại</th><th>Mở kèo</th><th>Trước trận</th><th>Trong trận</th></tr>"+
+      LOAI.map(([k,ten,c])=>`<tr><td>${ten}</td>${["opening","closing","inplay"].map(g=>`<td>${esc(oKeo(d[k]?.[g],c))}</td>`).join("")}</tr>`).join("")+"</table>";
+  }catch(x){o.textContent=x.message;}
+}
+for(const t of ["live","sap-da"])$(t).onclick=()=>{
+  tab=t;tran=[];$("ds").innerHTML="";
+  $("live").className=t==="live"?"chon":"";$("sap-da").className=t==="live"?"":"chon";tai();
+};
+$("tai").onclick=tai;$("tim").oninput=ve;$("giai").onchange=ve;
+setInterval(()=>tab==="live"&&!document.hidden&&tai(),120000);
+tai();
+</script></body></html>
