@@ -32,6 +32,10 @@ class Web(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def do_HEAD(self):  # Render dùng HEAD để kiểm tra web còn sống
+        self.send_response(200)
+        self.end_headers()
+
     def do_GET(self):
         p = self.path.split("?")[0]
         odds = re.fullmatch(r"/api/odds/(\d+)", p)
@@ -50,4 +54,4 @@ class Web(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     print("Mở http://localhost:8000  (Ctrl+C để dừng)")
-    ThreadingHTTPServer(("127.0.0.1", 8000), Web).serve_forever()
+    ThreadingHTTPServer(("0.0.0.0" if "PORT" in os.environ or "RENDER" in os.environ else "127.0.0.1", int(os.environ.get("PORT", 8000))), Web).serve_forever()
