@@ -15,9 +15,17 @@ summary{cursor:pointer}small{color:var(--mo)}
 .cuon{overflow-x:auto}.cuon details{margin-bottom:8px}table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}
 td,th{border-top:1px solid var(--vien);padding:6px;text-align:left;white-space:nowrap}
 footer{color:var(--mo);font-size:13px;margin-top:16px}a{color:var(--nhan)}
+.hop{border:1px solid var(--vien);border-radius:12px;padding:12px;margin-top:12px}.hop h3{margin:0 0 10px;font-size:15px;color:var(--nhan)}
+.ba{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ba div{border:1px solid var(--vien);border-radius:8px;padding:8px;font-size:13px}.ba b{display:block;font-size:20px;color:var(--nhan)}
+.vach{display:flex;gap:3px;height:8px;margin:10px 0}.vach i{border-radius:4px;background:var(--nhan)}.vach i+i{background:#b88a35}.vach i+i+i{background:#3b82a6}
+.o{display:inline-block;border:1px solid var(--vien);border-radius:6px;padding:2px 8px;margin:2px;font-size:13px}
+.o.T{background:#15804a;color:#fff}.o.H{background:#6b7280;color:#fff}.o.B{background:#b45309;color:#fff}
+.ss{display:grid;grid-template-columns:1fr 36px 80px 36px 1fr;gap:6px;align-items:center;text-align:center;font-size:13px;padding:5px 0}
+.ss i{height:6px;border-radius:3px;background:var(--nhan)}.ss i:first-child{justify-self:end}.ss i:last-child{background:#3b82a6}
 </style></head><body><main>
 <h1>⚽ Kèo Hôm Nay</h1>
 <div class="thanh"><button id="live" class="chon">Trong trận</button><button id="sap-da">Sắp đá 24h</button><button id="tai">↻ Tải lại</button></div>
+<div class="thanh"><select id="lich"><option value="">📅 Xem lịch theo giải…</option></select></div>
 <div class="thanh"><input id="tim" placeholder="Tìm đội hoặc giải"><select id="giai"></select></div>
 <p id="tt"></p><div id="ds"></div>
 <footer><a href="https://5dollarfootballapi.com">Football data by 5DollarFootballAPI</a> · Odds thập phân Bet365 · Chỉ để tham khảo, không nhận cược.</footer>
@@ -105,7 +113,8 @@ function moHinh(x,a,b,d){
   if(a.n<5||b.n<5)return "<p>Chưa đủ 5 trận mỗi đội để ước tính.</p>";
   const l1=(a.ghi+b.thua)/2,l2=(b.ghi+a.thua)/2,o=poisson(l1,l2),pt=v=>(v*100).toFixed(1)+"%";
   const tong=f=>o.filter(f).reduce((s,y)=>s+y.p,0);
-  let h=`<p><b>Ước tính từ phong độ</b><br>${esc(x.teams.home.name)} thắng ${pt(tong(y=>y.i>y.j))} · Hòa ${pt(tong(y=>y.i===y.j))} · ${esc(x.teams.away.name)} thắng ${pt(tong(y=>y.i<y.j))}<br>Tỷ số dễ xảy ra: ${[...o].sort((m,n)=>n.p-m.p).slice(0,3).map(y=>`${y.i}-${y.j} (${pt(y.p)})`).join(", ")}<br>Bàn kỳ vọng ${so(l1)} - ${so(l2)}`;
+  const ba=[tong(y=>y.i>y.j),tong(y=>y.i===y.j),tong(y=>y.i<y.j)],tn=[esc(x.teams.home.name)+" thắng","Hòa",esc(x.teams.away.name)+" thắng"];
+  let h=`<div class="hop"><h3>Ước tính từ phong độ</h3><div class="ba">${ba.map((v,i)=>`<div>${tn[i]}<b>${pt(v)}</b></div>`).join("")}</div><div class="vach">${ba.map(v=>`<i style="flex:${v}"></i>`).join("")}</div>Tỷ số dễ xảy ra<br>${[...o].sort((m,n)=>n.p-m.p).slice(0,3).map(y=>`<span class="o">${y.i} - ${y.j} · ${pt(y.p)}</span>`).join("")}<br>Bàn kỳ vọng ${so(l1)} - ${so(l2)}`;
   if(a.goc!=null&&b.goc!=null)h+=` · Tổng góc trung bình ${so(a.goc+b.goc)}`;
   const chon=(nhan,v,cua,ten,gt,dau)=>{
     if(!v||v.line==null)return;
@@ -114,18 +123,22 @@ function moHinh(x,a,b,d){
   };
   chon("Tài/Xỉu",d?.goal_line?.closing,["over","under"],["Tài","Xỉu"],(y,L)=>y.i+y.j-L,false);
   chon("Chấp",d?.asian_handicap?.closing,["home","away"],[esc(x.teams.home.name),esc(x.teams.away.name)],(y,L)=>y.i-y.j+L,true);
-  return h+"<br><small>Mô hình Poisson đơn giản, chưa xét đội hình, chấn thương, sân nhà hay độ mạnh đối thủ.</small></p>";
+  return h+"<br><small>Mô hình Poisson đơn giản, chưa xét đội hình, chấn thương, sân nhà hay độ mạnh đối thủ.</small></div>";
 }
-function theDoi(ten,f,id){
-  const dem=k=>f.t.filter(x=>kq(x)===k).length;
-  return `<p><b>${esc(ten)}</b>: ${dem("T")} thắng, ${dem("H")} hòa, ${dem("B")} thua (${f.n} trận) · ${f.t.map(kq).join(" ")}<br>Ghi ${so(f.ghi)} · Lọt ${so(f.thua)} · Góc ${so(f.goc)} · Thẻ vàng ${so(f.vang)} mỗi trận</p><details><summary>Lịch sử ${f.n} trận</summary>${f.t.map(({m})=>`<small>${new Date(m.kickoff_utc).toLocaleDateString("vi-VN")}</small> ${esc(m.teams.home.name)} <b>${m.goals.home}-${m.goals.away}</b> ${esc(m.teams.away.name)}<br>`).join("")}</details>`;
+function soSanh(x,a,b){
+  const w=(v,u)=>v==null?0:v/Math.max(v,u||0,.1)*100;
+  return `<div class="hop"><h3>${esc(x.teams.home.name)} · TB/trận · ${esc(x.teams.away.name)}</h3>${[["ghi","Bàn ghi"],["thua","Bàn thua"],["goc","Phạt góc"],["vang","Thẻ vàng"]].map(([k,n])=>`<div class="ss"><i style="width:${w(a[k],b[k])}%"></i><b>${so(a[k])}</b><span>${n}</span><b>${so(b[k])}</b><i style="width:${w(b[k],a[k])}%"></i></div>`).join("")}</div>`;
+}
+function theDoi(ten,f){
+  const nhan=m=>`<span class="o ${kq(m)}">${kq(m)}</span>`;
+  return `<div class="hop"><h3>${esc(ten)} · ${f.n} trận gần nhất</h3><div>${f.t.map(nhan).join("")}</div><details><summary>Lịch sử trận</summary>${f.t.map(t=>`<div>${nhan(t)} <small>${new Date(t.m.kickoff_utc).toLocaleDateString("vi-VN")}</small> ${esc(t.m.teams.home.name)} <b>${t.m.goals.home}-${t.m.goals.away}</b> ${esc(t.m.teams.away.name)}</div>`).join("")}</details></div>`;
 }
 async function themPhongDo(o,x,d){
   const hop=document.createElement("div");hop.textContent="Đang tải phong độ…";o.append(hop);
   try{
     const {home,away}=x.teams;
     const [a,b]=(await Promise.all([home,away].map(t=>lay("/api/phong-do/"+t.id)))).map((ds,i)=>phongDo(ds,[home,away][i].id));
-    hop.innerHTML=moHinh(x,a,b,d)+theDoi(home.name,a)+theDoi(away.name,b);
+    hop.innerHTML=soSanh(x,a,b)+moHinh(x,a,b,d)+theDoi(home.name,a)+theDoi(away.name,b);
   }catch(err){hop.textContent=err.message;}
 }
 async function keo(e){
@@ -140,10 +153,22 @@ async function keo(e){
   }catch(x){o.textContent=x.message;}
 }
 for(const t of ["live","sap-da"])$(t).onclick=()=>{
-  tab=t;tran=[];$("ds").innerHTML="";
+  $("lich").value="";tab=t;tran=[];$("ds").innerHTML="";
   $("live").className=t==="live"?"chon":"";$("sap-da").className=t==="live"?"":"chon";tai();
 };
-$("tai").onclick=tai;$("tim").oninput=ve;$("giai").onchange=ve;
+$("tai").onclick=tai;
+$("lich").onchange=()=>{
+  if(!$("lich").value)return $("sap-da").onclick();
+  tab="giai/"+$("lich").value;tran=[];$("ds").innerHTML="";$("tim").value="";
+  $("live").className=$("sap-da").className="";tai();
+};
+const GIAI=[["GB-ENG",/premier league$/i,"Ngoại hạng Anh"],["ES",/(la ?liga|primera division)$/i,"La Liga (Tây Ban Nha)"],["IT",/serie a$/i,"Serie A (Ý)"],["FR",/ligue 1$/i,"Ligue 1 (Pháp)"],["DE",/bundesliga$/i,"Bundesliga (Đức)"],["EUROPE",/champions league$/i,"C1 - Champions League"]];
+lay("/api/giai").then(ds=>{
+  for(const [ma,mau,ten] of GIAI){
+    const g=ds.find(x=>x.country?.code===ma&&mau.test(x.name)&&!/women|youth|u\d\d|2\. /i.test(x.name));
+    if(g)$("lich").add(new Option(ten,g.id));
+  }
+}).catch(e=>$("tt").textContent=e.message);$("tim").oninput=ve;$("giai").onchange=ve;
 setInterval(()=>tab==="live"&&!document.hidden&&tai(),120000);
 tai();
 </script></body></html>
