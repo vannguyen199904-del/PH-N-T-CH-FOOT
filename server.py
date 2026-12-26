@@ -20,9 +20,32 @@ def goi_api(path, ttl):
             ma, body = r.status, r.read()
     except urllib.error.HTTPError as e:
         ma, body, ttl = e.code, e.read(), 30
+        if ma == 429 and cu and cu[1] == 200:  # hết lượt thì dùng dữ liệu cũ
+            return cu[1], cu[2]
     except OSError:
         return 502, json.dumps({"success": 0, "error": {"message": "Không kết nối được API"}}).encode()
     CACHE[path] = (time.time() + ttl, ma, body)
+    return ma, body
+
+ODDS_KEY = os.environ.get("ODDS_API_KEY") or "DAN_KEY_THE_ODDS_API"
+GIAI_1XBET = {"soccer_epl", "soccer_spain_la_liga", "soccer_italy_serie_a",
+              "soccer_france_ligue_one", "soccer_germany_bundesliga", "soccer_uefa_champs_league"}
+
+def goi_1xbet(sport):
+    cu = CACHE.get(sport)
+    if cu and cu[0] > time.time():
+        return cu[1], cu[2]
+    url = (f"https://api.the-odds-api.com/v4/sports/{sport}/odds/?apiKey={ODDS_KEY}"
+           "&bookmakers=onexbet&markets=h2h,totals&oddsFormat=decimal")
+    ttl = 3600  # mỗi lần gọi tốn 2 credit, gói free có 500/tháng
+    try:
+        with urllib.request.urlopen(url, timeout=20) as r:
+            ma, body = 200, json.dumps({"success": 1, "data": json.load(r)}).encode()
+    except (OSError, ValueError) as e:
+        ma, ttl = getattr(e, "code", 502), 300
+        loi = "Không lấy được odds 1xBet (kiểm tra ODDS_API_KEY hoặc hết credit)"
+        body = json.dumps({"success": 0, "error": {"message": loi}}).encode()
+    CACHE[sport] = (time.time() + ttl, ma, body)
     return ma, body
 
 class Web(BaseHTTPRequestHandler):
@@ -41,22 +64,25 @@ class Web(BaseHTTPRequestHandler):
         odds = re.fullmatch(r"/api/odds/(\d+)", p)
         doi = re.fullmatch(r"/api/phong-do/(\d+)", p)
         giai = re.fullmatch(r"/api/giai/(\d+)", p)
+        xbet = re.fullmatch(r"/api/1xbet/(\w+)", p)
         if p == "/":
             self.gui(200, TRANG.read_bytes(), "text/html")
         elif p == "/api/live":
-            self.gui(*goi_api("/fixtures?status=live&per_page=500", 120))
+            self.gui(*goi_api("/fixtures?status=live&per_page=500", 300))
         elif p == "/api/sap-da":
-            # làm tròn 10 phút để cache dùng lại được
-            t = int(time.time()) // 600 * 600
-            self.gui(*goi_api(f"/fixtures?status=scheduled&start_time={t}&end_time={t + 86400}&per_page=100", 600))
+            # làm tròn 30 phút để cache dùng lại được
+            t = int(time.time()) // 1800 * 1800
+            self.gui(*goi_api(f"/fixtures?status=scheduled&start_time={t}&end_time={t + 86400}&per_page=100", 1800))
         elif p == "/api/giai":
             self.gui(*goi_api("/leagues?popular=1&per_page=100", 86400))
         elif giai:
-            self.gui(*goi_api(f"/leagues/{giai[1]}/fixtures?status=scheduled&order=asc&per_page=20", 900))
+            self.gui(*goi_api(f"/leagues/{giai[1]}/fixtures?status=scheduled&order=asc&per_page=20", 3600))
+        elif xbet and xbet[1] in GIAI_1XBET:
+            self.gui(*goi_1xbet(xbet[1]))
         elif doi:
-            self.gui(*goi_api(f"/teams/{doi[1]}/fixtures?status=finished&per_page=10", 3600))
+            self.gui(*goi_api(f"/teams/{doi[1]}/fixtures?status=finished&per_page=10", 21600))
         elif odds:
-            self.gui(*goi_api(f"/fixtures/{odds[1]}/odds", 60))
+            self.gui(*goi_api(f"/fixtures/{odds[1]}/odds", 600))
         else:
             self.gui(404, b'{"success":0}')
 
