@@ -59,6 +59,27 @@ function ve(){
   });
 }
 const LOAI=[["1x2","1X2 (chủ / hòa / khách)",["home","draw","away"]],["asian_handicap","Chấp châu Á (chủ / khách)",["home","away"]],["goal_line","Tài / Xỉu",["over","under"]],["corner_line","Phạt góc (tài / xỉu)",["over","under"]]];
+// Gợi ý dựa trên biến động kèo, không phải dự đoán chắc chắn
+function xacSuat(v,c){if(!v||c.some(k=>!v[k]))return null;const t=c.map(k=>1/v[k]),s=t.reduce((a,b)=>a+b);return t.map(x=>x/s);}
+function phanTich(d,live){
+  const g=live?"inplay":"closing",dong=[];
+  const c=["home","draw","away"],ten=["Chủ nhà","Hòa","Đội khách"],nay=xacSuat(d["1x2"]?.[g],c);
+  if(nay){const i=nay.indexOf(Math.max(...nay)),mo=xacSuat(d["1x2"]?.opening,c);
+    let t=`1X2: nghiêng về <b>${ten[i]}</b> (${(nay[i]*100).toFixed(0)}%)`;
+    if(mo&&!live){const lech=(nay[i]-mo[i])*100;t+=`, ${lech>=0?"tăng":"giảm"} ${Math.abs(lech).toFixed(1)} điểm % từ lúc mở kèo`;}
+    dong.push(t);}
+  if(!live)for(const [k,nhan,cua,tenCua,dau] of [["asian_handicap","Chấp",["home","away"],["Chủ nhà","Đội khách"],-1],["goal_line","Tài/Xỉu",["over","under"],["Tài","Xỉu"],1]]){
+    const a=d[k]?.opening,b=d[k]?.closing,pa=xacSuat(a,cua),pb=xacSuat(b,cua);
+    if(!pa||!pb)continue;
+    // mức kèo đổi là tín hiệu chính; mức giữ nguyên thì xét giá
+    const doiMuc=(b.line-a.line)*dau,doiGia=pb[0]-pa[0];
+    const huong=doiMuc||(Math.abs(doiGia)>=0.02?doiGia:0);
+    if(!huong){dong.push(`${nhan}: biến động quá nhỏ, <b>nên bỏ qua</b>`);continue;}
+    const i=huong>0?0:1,muc=k==="goal_line"?b.line:(i?-b.line:b.line)||0;
+    dong.push(`${nhan}: gợi ý <b>${tenCua[i]} ${k==="asian_handicap"&&muc>0?"+":""}${muc}</b> (tín hiệu ${Math.abs(doiMuc)>=0.5?"khá rõ":"yếu"})`);
+  }
+  return dong.length?`<p><b>Phân tích</b><br>${dong.join("<br>")}<br><small>Chỉ dựa trên kèo Bet365, không đảm bảo thắng.</small></p>`:"";
+}
 async function keo(e){
   const o=e.querySelector(".cuon");
   try{
@@ -66,7 +87,7 @@ async function keo(e){
     if(!d)throw new Error("Chưa có kèo cho trận này.");
     const oKeo=(v,c)=>v?(v.line!=null?`[${v.line}] `:"")+c.map(k=>v[k]??"-").join(" / "):"-";
     o.innerHTML="<table><tr><th>Loại</th><th>Mở kèo</th><th>Trước trận</th><th>Trong trận</th></tr>"+
-      LOAI.map(([k,ten,c])=>`<tr><td>${ten}</td>${["opening","closing","inplay"].map(g=>`<td>${esc(oKeo(d[k]?.[g],c))}</td>`).join("")}</tr>`).join("")+"</table>";
+      LOAI.map(([k,ten,c])=>`<tr><td>${ten}</td>${["opening","closing","inplay"].map(g=>`<td>${esc(oKeo(d[k]?.[g],c))}</td>`).join("")}</tr>`).join("")+"</table>"+phanTich(d,tab==="live");
   }catch(x){o.textContent=x.message;}
 }
 for(const t of ["live","sap-da"])$(t).onclick=()=>{
