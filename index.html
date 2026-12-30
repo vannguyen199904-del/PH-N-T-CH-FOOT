@@ -30,7 +30,7 @@ th{color:var(--mo);font-weight:600}.hop{background:var(--bg)}
 .vip b{display:block;font-size:24px;margin:6px 0}.vip span{font-size:12px;font-weight:700;letter-spacing:1px;color:#d99a00}
 </style></head><body><main>
 <h1>⚽ Kèo Hôm Nay</h1>
-<div class="thanh"><button id="live" class="chon">Trong trận</button><button id="sap-da">Sắp đá 24h</button><button id="tai">↻ Tải lại</button></div>
+<div class="thanh"><button id="live" class="chon">Trong trận</button><button id="sap-da">Sắp đá 24h</button><button id="nba">🏀 NBA</button><button id="tai">↻ Tải lại</button></div>
 <div class="thanh"><select id="lich"><option value="">📅 Xem lịch theo giải…</option></select></div>
 <div class="thanh"><input id="tim" placeholder="Tìm đội hoặc giải"><select id="giai"></select></div>
 <p id="tt"></p><div id="ds"></div>
@@ -46,6 +46,7 @@ async function lay(url){
   return j.data;
 }
 async function tai(){
+  if(tab==="nba")return nba();
   const t=tab;$("tt").textContent="Đang tải…";
   try{
     const d=await lay("/api/"+t);if(t!==tab)return;
@@ -58,6 +59,7 @@ async function tai(){
   }catch(e){if(t===tab){$("tt").textContent=e.message;}}
 }
 function ve(){
+  if(tab==="nba")return;
   const q=$("tim").value.toLowerCase(),g=$("giai").value;
   const loc=tran.filter(x=>(!g||x.league.name===g)&&`${x.teams.home.name} ${x.teams.away.name} ${x.league.name}`.toLowerCase().includes(q));
   const mo=new Set([...document.querySelectorAll("details.tran[open]")].map(e=>e.dataset.id));
@@ -187,13 +189,49 @@ async function keo(e){
   }catch(x){o.textContent=x.message;}
 }
 for(const t of ["live","sap-da"])$(t).onclick=()=>{
-  $("lich").value="";tab=t;tran=[];$("ds").innerHTML="";
+  $("lich").value="";$("nba").className="";tab=t;tran=[];$("ds").innerHTML="";
   $("live").className=t==="live"?"chon":"";$("sap-da").className=t==="live"?"":"chon";tai();
+};
+// Một kèo: giá 1xBet cao hơn nhiều nhất so với xác suất trung bình của các nhà cái khác
+function chonNBA(t){
+  const bet=t.bookmakers.find(b=>b.key==="onexbet");let tot=null;
+  for(const m of bet?.markets||[]){
+    const khop=o=>m.outcomes.every(c=>o.outcomes.some(d=>d.name===c.name&&d.point===c.point));
+    const khac=t.bookmakers.filter(b=>b!==bet).map(b=>b.markets.find(k=>k.key===m.key)).filter(k=>k&&k.outcomes.length===m.outcomes.length&&khop(k));
+    if(khac.length<3)continue;
+    for(const c of m.outcomes){
+      const p=khac.reduce((s,k)=>s+(1/k.outcomes.find(d=>d.name===c.name).price)/k.outcomes.reduce((u,d)=>u+1/d.price,0),0)/khac.length;
+      const loi=p*c.price-1;
+      if(loi>0&&(!tot||loi>tot.loi))tot={c,p,loi};
+    }
+  }
+  return tot;
+}
+const tenKeo=(k,c)=>k==="totals"?`${c.name==="Over"?"Tài":"Xỉu"} ${c.point}`:`${esc(c.name)} ${c.point>0?"+":""}${c.point??""}`;
+function theNBA(t){
+  const bet=t.bookmakers.find(b=>b.key==="onexbet"),tot=chonNBA(t);
+  const k=tot&&bet.markets.find(m=>m.outcomes.includes(tot.c)).key;
+  const vip=tot?`<b>${tenKeo(k,tot.c)} @ ${tot.c.price}</b>Xác suất thị trường ${(tot.p*100).toFixed(1)}% · chênh giá +${(tot.loi*100).toFixed(1)}%<br><small>Không đảm bảo thắng</small>`:"<b>Bỏ qua trận này</b>Giá 1xBet không nhỉnh hơn thị trường";
+  const bang=(bet?.markets||[]).map(m=>`<div>${{h2h:"Thắng",spreads:"Chấp",totals:"Tổng điểm"}[m.key]||m.key}: ${m.outcomes.map(c=>`<span class="o">${tenKeo(m.key,c)} · <b>${c.price}</b></span>`).join("")}</div>`).join("")||"1xBet chưa có kèo.";
+  const gio=new Date(t.commence_time).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"});
+  return `<details class="tran"><summary>${esc(t.home_team)} vs ${esc(t.away_team)}<br><small>${gio}</small></summary><div class="vip"><span>★ KÈO ĐỀ XUẤT</span>${vip}</div>${bang}</details>`;
+}
+async function nba(){
+  $("tt").textContent="Đang tải…";
+  try{
+    const d=await lay("/api/nba");if(tab!=="nba")return;
+    $("tt").textContent="NBA · kèo 1xBet, có thể trễ tới 1 giờ";
+    $("ds").innerHTML=d.filter(t=>Date.parse(t.commence_time)>Date.now()).map(theNBA).join("")||"<p>Chưa có trận NBA nào.</p>";
+  }catch(e){if(tab==="nba")$("tt").textContent=e.message;}
+}
+$("nba").onclick=()=>{
+  tab="nba";tran=[];$("ds").innerHTML="";$("lich").value="";
+  $("live").className=$("sap-da").className="";$("nba").className="chon";nba();
 };
 $("tai").onclick=tai;
 $("lich").onchange=()=>{
   if(!$("lich").value)return $("sap-da").onclick();
-  tab="giai/"+$("lich").value;tran=[];$("ds").innerHTML="";$("tim").value="";
+  $("nba").className="";tab="giai/"+$("lich").value;tran=[];$("ds").innerHTML="";$("tim").value="";
   $("live").className=$("sap-da").className="";tai();
 };
 const GIAI=[["GB-ENG",/premier league$/i,"Ngoại hạng Anh"],["ES",/(la ?liga|primera division)$/i,"La Liga (Tây Ban Nha)"],["IT",/serie a$/i,"Serie A (Ý)"],["FR",/ligue 1$/i,"Ligue 1 (Pháp)"],["DE",/bundesliga$/i,"Bundesliga (Đức)"],["EUROPE",/champions league$/i,"C1 - Champions League"]];

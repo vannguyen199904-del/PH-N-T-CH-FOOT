@@ -31,12 +31,12 @@ ODDS_KEY = os.environ.get("ODDS_API_KEY") or "DAN_KEY_THE_ODDS_API"
 GIAI_1XBET = {"soccer_epl", "soccer_spain_la_liga", "soccer_italy_serie_a",
               "soccer_france_ligue_one", "soccer_germany_bundesliga", "soccer_uefa_champs_league"}
 
-def goi_1xbet(sport):
+def goi_1xbet(sport, loc="bookmakers=onexbet&markets=h2h,totals"):
     cu = CACHE.get(sport)
     if cu and cu[0] > time.time():
         return cu[1], cu[2]
     url = (f"https://api.the-odds-api.com/v4/sports/{sport}/odds/?apiKey={ODDS_KEY}"
-           "&bookmakers=onexbet&markets=h2h,totals&oddsFormat=decimal")
+           f"&{loc}&oddsFormat=decimal")
     ttl = 3600  # mỗi lần gọi tốn 2 credit, gói free có 500/tháng
     try:
         with urllib.request.urlopen(url, timeout=20) as r:
@@ -79,6 +79,8 @@ class Web(BaseHTTPRequestHandler):
             self.gui(*goi_api(f"/leagues/{giai[1]}/fixtures?status=scheduled&order=asc&per_page=20", 3600))
         elif xbet and xbet[1] in GIAI_1XBET:
             self.gui(*goi_1xbet(xbet[1]))
+        elif p == "/api/nba":
+            self.gui(*goi_1xbet("basketball_nba", "regions=eu&markets=h2h,spreads,totals"))
         elif doi:
             self.gui(*goi_api(f"/teams/{doi[1]}/fixtures?status=finished&per_page=10", 21600))
         elif odds:
