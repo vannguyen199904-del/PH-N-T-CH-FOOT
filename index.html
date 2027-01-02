@@ -2,39 +2,57 @@
 <html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kèo Hôm Nay</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f4f7f5;--card:#fff;--fg:#14231b;--mo:#66756c;--nhan:#0c7a47;--vien:#dbe4de;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--bg:#0e1512;--card:#17211c;--fg:#e6efe9;--mo:#93a59b;--nhan:#3fcf8a;--vien:#27352d;color-scheme:dark}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
-main{max-width:760px;margin:auto;padding:16px}h1{margin:8px 0;color:var(--nhan)}
-.thanh{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-button,input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--vien);border-radius:8px;padding:8px 12px}
-button{cursor:pointer}.chon{border-color:var(--nhan);color:var(--nhan);font-weight:600}input{flex:1;min-width:140px}
-.tran{background:var(--card);border:1px solid var(--vien);border-radius:10px;margin-bottom:8px;padding:10px 12px}
+:root{--bg:#f5f6f8;--card:#fff;--fg:#101828;--mo:#667085;--nhan:#0b7a53;--vang:#a87408;--vien:#e4e7ec;--bong:0 1px 2px #1018280d,0 8px 24px #1018280a;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0a0f16;--card:#121a24;--fg:#eef2f6;--mo:#93a1b3;--nhan:#35d39a;--vang:#e9bd5b;--vien:#223041;--bong:0 8px 28px #0006;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 "Be Vietnam Pro",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:780px;margin:auto;padding:16px 16px 40px}
+h1{margin:0 0 16px;padding:24px 20px;border-radius:20px;background:linear-gradient(120deg,#0b1422,#103b34);color:#fff;font-size:26px;font-weight:800;letter-spacing:-.5px;border-bottom:3px solid #e9bd5b}
+h1 small{display:block;color:#c9d6d3;font-size:13px;font-weight:400;letter-spacing:0}
+.thanh{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+button,input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--vien);border-radius:12px;padding:10px 14px;min-height:44px}
+button{cursor:pointer;font-weight:600;font-size:14px;transition:.15s}button:hover{border-color:var(--nhan)}
+button.chon{background:var(--nhan);border-color:var(--nhan);color:var(--bg)}
+:focus-visible{outline:2px solid var(--vang);outline-offset:2px}
+input{flex:1;min-width:160px}#lich{flex:1}
+#tt{color:var(--mo);font-size:13px;margin:14px 2px 10px}
+.tran{background:var(--card);border:1px solid var(--vien);border-radius:16px;margin-bottom:10px;box-shadow:var(--bong);overflow:hidden}
+.tran[open]{border-color:var(--nhan)}
+.tran>summary{list-style:none;position:relative;padding:14px 44px 14px 16px;font-weight:600;font-size:16px;cursor:pointer}
+.tran>summary::-webkit-details-marker{display:none}
+.tran>summary::after{content:"＋";position:absolute;right:16px;top:50%;translate:0 -50%;color:var(--mo)}
+.tran[open]>summary::after{content:"－"}
+.tran>summary small{font-weight:400;font-size:12px}
+.tran>:not(summary){margin:0 14px 14px}
 summary{cursor:pointer}small{color:var(--mo)}
-.cuon{overflow-x:auto}.cuon details{margin-bottom:8px}table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}
-td,th{border-top:1px solid var(--vien);padding:6px;text-align:left;white-space:nowrap}
-footer{color:var(--mo);font-size:13px;margin-top:16px}a{color:var(--nhan)}
-.hop{border:1px solid var(--vien);border-radius:12px;padding:12px;margin-top:12px}.hop h3{margin:0 0 10px;font-size:15px;color:var(--nhan)}
-.ba{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ba div{border:1px solid var(--vien);border-radius:8px;padding:8px;font-size:13px}.ba b{display:block;font-size:20px;color:var(--nhan)}
-.vach{display:flex;gap:3px;height:8px;margin:10px 0}.vach i{border-radius:4px;background:var(--nhan)}.vach i+i{background:#b88a35}.vach i+i+i{background:#3b82a6}
-.o{display:inline-block;border:1px solid var(--vien);border-radius:6px;padding:2px 8px;margin:2px;font-size:13px}
-.o.T{background:#15804a;color:#fff}.o.H{background:#6b7280;color:#fff}.o.B{background:#b45309;color:#fff}
-.ss{display:grid;grid-template-columns:1fr 36px 80px 36px 1fr;gap:6px;align-items:center;text-align:center;font-size:13px;padding:5px 0}
-.ss i{height:6px;border-radius:3px;background:var(--nhan)}.ss i:first-child{justify-self:end}.ss i:last-child{background:#3b82a6}
-h1{background:linear-gradient(135deg,#064e3b,#10a564);color:#fff;border-radius:16px;padding:18px;font-size:26px}
-.tran{border-radius:14px;box-shadow:0 2px 10px #0002;transition:border-color .2s}.tran:hover,.tran[open]{border-color:var(--nhan)}
-summary{font-weight:600}button,select,input{border-radius:999px}button.chon{background:var(--nhan);color:#fff}
-th{color:var(--mo);font-weight:600}.hop{background:var(--bg)}
-.vip{border:2px solid #f5b301;border-radius:14px;padding:14px;margin:12px 0;text-align:center;background:linear-gradient(135deg,#f5b30133,#f5b30108);box-shadow:0 0 18px #f5b30155}
-.vip b{display:block;font-size:24px;margin:6px 0}.vip span{font-size:12px;font-weight:700;letter-spacing:1px;color:#d99a00}
-</style></head><body><main>
-<h1>⚽ Kèo Hôm Nay</h1>
+.cuon{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{border-bottom:1px solid var(--vien);padding:9px 8px;text-align:left;white-space:nowrap}
+th{color:var(--mo);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.hop{border:1px solid var(--vien);border-radius:14px;padding:16px;margin-top:12px}
+.hop h3{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--nhan)}
+.vip{border:1px solid var(--vang);border-radius:16px;padding:16px;margin:12px 0;text-align:center;background:linear-gradient(160deg,color-mix(in srgb,var(--vang) 16%,var(--card)),var(--card));font-size:14px}
+.vip span{font-size:11px;font-weight:700;letter-spacing:1.5px;color:var(--vang)}
+.vip b{display:block;font-size:22px;line-height:1.35;margin:8px 0}
+.ba{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ba div{background:var(--bg);border-radius:10px;padding:10px;font-size:12px;text-align:center}.ba b{display:block;font-size:20px;color:var(--nhan)}
+.vach{display:flex;gap:3px;height:6px;margin:10px 0}.vach i{border-radius:4px;background:var(--nhan)}.vach i+i{background:var(--vang)}.vach i+i+i{background:#4c8dd6}
+.o{display:inline-block;border:1px solid var(--vien);border-radius:8px;padding:2px 9px;margin:2px;font-size:12px}
+.o.T{background:#15804a;color:#fff}.o.H{background:#667085;color:#fff}.o.B{background:#b45309;color:#fff}
+.ss{display:grid;grid-template-columns:1fr 36px 80px 36px 1fr;gap:6px;align-items:center;text-align:center;font-size:13px;padding:6px 0}
+.ss i{height:6px;border-radius:3px;background:var(--nhan)}.ss i:first-child{justify-self:end}.ss i:last-child{background:#4c8dd6}
+footer{color:var(--mo);font-size:12px;margin-top:24px;padding-top:16px;border-top:1px solid var(--vien)}a{color:var(--nhan)}
+@media(max-width:520px){.thanh:first-of-type button{flex:1 1 40%}.vip b{font-size:19px}}
+@media(prefers-reduced-motion:reduce){*{transition:none}}
+</style>
+</head><body><main>
+<h1>Kèo Hôm Nay<small>Lịch đấu, tỷ lệ và phân tích bóng đá · NBA</small></h1>
 <div class="vip" id="nhan-dinh"><span>★ NHẬN ĐỊNH PHẠT GÓC 02/01/2027</span>
 <b>Liverpool – Coventry (22:00): Tài 10.5 góc</b>Chỉ vào nếu odds từ 1.95 trở lên, thấp hơn thì bỏ qua<br>Xác suất ước tính 47–56%<br>
 <small>Brighton – Man Utd (19:30), góc 9.5: bỏ qua, không đủ giá trị. Số liệu 10 trận, đội hình chưa xác nhận. Không đảm bảo thắng.</small></div>
 <script>if(Date.now()>Date.parse("2027-01-03T00:00:00+07:00"))document.getElementById("nhan-dinh").remove()</script>
-<div class="thanh"><button id="live" class="chon">Trong trận</button><button id="sap-da">Sắp đá 24h</button><button id="nba">🏀 NBA</button><button id="nba-live">🔴 NBA trực tiếp</button><button id="tai">↻ Tải lại</button></div>
+<div class="thanh"><button id="live" class="chon">Trong trận</button><button id="sap-da">Sắp đá 24h</button><button id="nba">🏀 NBA</button><button id="nba-live">🔴 NBA trực tiếp</button><button id="tai">↻ Làm mới</button></div>
 <div class="thanh"><select id="lich"><option value="">📅 Xem lịch theo giải…</option></select></div>
 <div class="thanh"><input id="tim" placeholder="Tìm đội hoặc giải"><select id="giai"></select></div>
 <p id="tt"></p><div id="ds"></div>
