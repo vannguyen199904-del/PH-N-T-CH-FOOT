@@ -309,18 +309,48 @@ lay("/api/giai").then(ds=>{
 setInterval(()=>tab==="live"&&!document.hidden&&tai(),300000);
 tai();
 </script><button type="button" id="music" aria-expanded="false" aria-controls="player">♪ Nhạc</button>
-<div id="player" hidden><iframe title="Nhạc YouTube" allow="autoplay; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><a href="https://youtu.be/hYoiwKn7AlM" target="_blank" rel="noopener">Mở trên YouTube</a></div>
+<div id="player" hidden><iframe title="Nhạc YouTube" allow="autoplay; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><a href="https://youtu.be/hYoiwKn7AlM" target="_blank" rel="noopener">Mở trên YouTube</a>
+<div class="hang"><input id="nhac-tim" placeholder="Tìm bài hoặc playlist"><button type="button" id="nhac-nut">Tìm</button></div>
+<div class="hang"><input id="nhac-link" placeholder="Dán link YouTube vào đây"><button type="button" id="nhac-phat">Phát</button></div><small id="nhac-loi"></small></div>
 <style>
 #music{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:20;border-radius:999px;box-shadow:var(--bong)}
 #player{position:fixed;right:14px;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:20;width:min(320px,calc(100vw - 28px));background:var(--card);border:1px solid var(--vien);border-radius:14px;padding:8px;font-size:13px;box-shadow:var(--bong)}
 #player iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:8px;margin-bottom:4px}
 main{padding-bottom:80px}
+#player .hang{display:flex;gap:6px;margin-top:6px}#player .hang input{flex:1;min-width:0}
 </style>
 <script>
-document.getElementById("music").onclick=e=>{
-  const box=document.getElementById("player"),f=box.querySelector("iframe");
-  if(!f.src)f.src="https://www.youtube-nocookie.com/embed/hYoiwKn7AlM?autoplay=1&playsinline=1";
+const q=id=>document.getElementById(id);
+function nguon(link){
+  try{
+    const u=new URL(link.trim());
+    if(!/(^|\.)(youtube\.com|youtu\.be)$/.test(u.hostname))return null;
+    const list=u.searchParams.get("list");
+    const id=u.hostname==="youtu.be"?u.pathname.slice(1):u.searchParams.get("v")||u.pathname.match(/\/(?:shorts|live|embed)\/([\w-]{11})/)?.[1];
+    if(list&&/^[\w-]+$/.test(list))return "videoseries?list="+list+"&";
+    return /^[\w-]{11}$/.test(id||"")?id+"?":null;
+  }catch{return null;}
+}
+const phat=n=>q("player").querySelector("iframe").src="https://www.youtube-nocookie.com/embed/"+n+"autoplay=1&playsinline=1";
+q("music").onclick=e=>{
+  const box=q("player");
+  if(!box.querySelector("iframe").src){
+    let luu;try{luu=localStorage.getItem("nhac");}catch{}
+    phat(nguon(luu||"")||"hYoiwKn7AlM?");
+  }
   box.hidden=!box.hidden;e.target.setAttribute("aria-expanded",String(!box.hidden));
 };
+q("nhac-nut").onclick=()=>{
+  const t=q("nhac-tim").value.trim();
+  if(t)window.open("https://www.youtube.com/results?search_query="+encodeURIComponent(t),"_blank","noopener");
+};
+q("nhac-phat").onclick=()=>{
+  const link=q("nhac-link").value,n=nguon(link);
+  q("nhac-loi").textContent=n?"":"Link chưa đúng, hãy sao chép lại từ nút Chia sẻ.";
+  if(!n)return;
+  phat(n);q("player").querySelector("a").href=link.trim();
+  try{localStorage.setItem("nhac",link);}catch{}
+};
+for(const [i,n] of [["nhac-tim","nhac-nut"],["nhac-link","nhac-phat"]])q(i).onkeydown=e=>{if(e.key==="Enter")q(n).click();};
 </script>
 </body></html>
