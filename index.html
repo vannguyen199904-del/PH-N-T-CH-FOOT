@@ -308,4 +308,19 @@ lay("/api/giai").then(ds=>{
 }).catch(e=>$("tt").textContent=e.message);$("tim").oninput=ve;$("giai").onchange=ve;
 setInterval(()=>tab==="live"&&!document.hidden&&tai(),300000);
 tai();
-</script></body></html>
+</script><button type="button" id="music" aria-expanded="false" aria-controls="player">♪ Nhạc</button>
+<div id="player" hidden><iframe title="Nhạc YouTube" allow="autoplay; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><a href="https://youtu.be/hYoiwKn7AlM" target="_blank" rel="noopener">Mở trên YouTube</a></div>
+<style>
+#music{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:20;border-radius:999px;box-shadow:var(--bong)}
+#player{position:fixed;right:14px;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:20;width:min(320px,calc(100vw - 28px));background:var(--card);border:1px solid var(--vien);border-radius:14px;padding:8px;font-size:13px;box-shadow:var(--bong)}
+#player iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:8px;margin-bottom:4px}
+main{padding-bottom:80px}
+</style>
+<script>
+document.getElementById("music").onclick=e=>{
+  const box=document.getElementById("player"),f=box.querySelector("iframe");
+  if(!f.src)f.src="https://www.youtube-nocookie.com/embed/hYoiwKn7AlM?autoplay=1&playsinline=1";
+  box.hidden=!box.hidden;e.target.setAttribute("aria-expanded",String(!box.hidden));
+};
+</script>
+</body></html>
