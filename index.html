@@ -46,6 +46,27 @@ footer{color:var(--mo);font-size:12px;margin-top:24px;padding-top:16px;border-to
 @media(max-width:520px){.thanh:first-of-type button{flex:1 1 40%}.vip b{font-size:19px}}
 @media(prefers-reduced-motion:reduce){*{transition:none}}
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1f6;--card:#fff;--fg:#14213d;--mo:#5f6b82;--nhan:#1746a2;--vang:#a35f00;--vien:#d8deea;--san:linear-gradient(135deg,#0b1f4d,#1746a2)}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1224;--card:#131d36;--fg:#eef2fb;--mo:#97a4c2;--nhan:#7ea6ff;--vang:#ffbe55;--vien:#25335a;--san:linear-gradient(135deg,#16264f,#0f1b38)}}
+h1{font:800 44px/1 "Barlow Condensed",sans-serif;letter-spacing:.5px;padding:28px 24px;border:0;border-radius:18px;background:repeating-linear-gradient(90deg,transparent 0 48px,#ffffff0b 48px 96px),var(--san)}
+h1 small{font:400 13px/1.6 "Be Vietnam Pro",sans-serif;margin-top:8px}
+.thanh:first-of-type{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--bg);padding:8px 0}
+button,input,select{border-radius:10px}button.chon{color:var(--bg)}
+.tran{border-radius:14px;box-shadow:none;margin-bottom:8px}.tran:hover{border-color:var(--nhan)}
+.tran>summary{padding:12px 40px 12px 16px}
+.lg{display:block;font-size:11px;font-weight:500;color:var(--mo);margin-bottom:6px}
+.hang2{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
+.doi{display:flex;align-items:center;gap:10px;font:700 20px/1.5 "Barlow Condensed",sans-serif}
+.doi i{font:700 13px/24px "Barlow Condensed",sans-serif;width:24px;height:24px;text-align:center;border-radius:50%;background:var(--bg);border:1px solid var(--vien);color:var(--mo)}
+.doi b{margin-left:auto;font-size:24px}
+.gio{border-left:1px solid var(--vien);padding-left:14px;min-width:74px;text-align:center;font:600 16px/1.35 "Barlow Condensed",sans-serif;color:var(--mo)}
+.gio.song{color:#e5484d;font-weight:800}
+.vip{text-align:left;border-width:0 0 0 5px;border-radius:12px}.vip b{font:800 28px/1.15 "Barlow Condensed",sans-serif}
+.vip span{letter-spacing:.3px}.hop h3{text-transform:none;letter-spacing:0;font-size:15px}
+.ba b,.ss b{font-family:"Barlow Condensed",sans-serif}
+</style>
 </head><body><main>
 <h1>Kèo Hôm Nay<small>Lịch đấu, tỷ lệ và phân tích bóng đá · NBA</small></h1>
 <div class="vip" id="nhan-dinh"><span>★ NHẬN ĐỊNH PHẠT GÓC 02/01/2027</span>
@@ -80,6 +101,11 @@ async function tai(){
     ve();
   }catch(e){if(t===tab){$("tt").textContent=e.message;}}
 }
+// Một hàng trận kiểu bảng tỷ số: hai đội xếp dọc, giờ hoặc phút bên phải
+function the(giai,chu,khach,ts,gio,song){
+  const doi=(ten,i)=>`<span class="doi"><i>${esc([...ten][0])}</i>${esc(ten)}${ts?`<b>${ts[i]}</b>`:""}</span>`;
+  return `<span class="lg">${esc(giai)}</span><span class="hang2"><span>${doi(chu,0)}${doi(khach,1)}</span><span class="gio${song?" song":""}">${song&&!ts?"Đang đá":gio}</span></span>`;
+}
 function ve(){
   if(tab==="nba")return;
   const q=$("tim").value.toLowerCase(),g=$("giai").value;
@@ -89,7 +115,7 @@ function ve(){
     const gio=tab==="live"
       ?`${x.status_code==="half"?"Nghỉ giữa hiệp":esc(x.status_code)+"'"} · <b>${x.goals.home??0} - ${x.goals.away??0}</b> · góc ${x.corners?.home??"-"}-${x.corners?.away??"-"}`
       :new Date(x.kickoff_utc).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"});
-    return `<details class="tran" data-id="${x.id}"><summary><small>${esc(x.league.name)}</small><br>${esc(x.teams.home.name)} vs ${esc(x.teams.away.name)}<br><small>${gio}</small></summary><div class="cuon">Đang tải kèo…</div></details>`;
+    const song=tab==="live";return `<details class="tran" data-id="${x.id}"><summary>${the(x.league.name,x.teams.home.name,x.teams.away.name,song?[x.goals.home??0,x.goals.away??0]:null,song?gio.split(" · ")[0]:gio,song)}</summary><div class="cuon">Đang tải kèo…</div></details>`;
   }).join("")||"<p>Không có trận phù hợp.</p>";
   document.querySelectorAll("details.tran").forEach(e=>{
     e.ontoggle=()=>e.open&&keo(e);
@@ -274,7 +300,7 @@ function theNBA(t){
   const vip=tot?`<b>${tenKeo(tot.k,tot.c)} @ ${tot.c.price}</b>${tot.p!=null?`Xác suất thị trường ${(tot.p*100).toFixed(1)}%<br>`:""}${ly}<br><small>Không đảm bảo thắng</small>`:"<b>Chưa đủ dữ liệu chấp hoặc tài/xỉu</b>";
   const bang=ds.map(x=>`<tr><td>${tenKeo(x.k,x.c)}</td><td>${x.c.price}</td><td>${x.tv==null?"-":x.k==="spreads"&&x.tv>0?"+"+x.tv:x.tv}</td><td>${x.p==null?"-":(x.p*100).toFixed(1)+"%"}</td></tr>`).join("");
   const gio=new Date(t.commence_time).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"});
-  return `<details class="tran"><summary>${esc(t.home_team)} vs ${esc(t.away_team)}<br><small>${gio}</small></summary><div class="vip"><span>★ KÈO ĐỀ XUẤT</span>${vip}</div><div class="cuon"><table><tr><th>Kèo 1xBet</th><th>Odds</th><th>Mức thị trường</th><th>Xác suất</th></tr>${bang}</table></div></details>`;
+  return `<details class="tran"><summary>${the("NBA",t.home_team,t.away_team,null,gio,nbaLive)}</summary><div class="vip"><span>★ KÈO ĐỀ XUẤT</span>${vip}</div><div class="cuon"><table><tr><th>Kèo 1xBet</th><th>Odds</th><th>Mức thị trường</th><th>Xác suất</th></tr>${bang}</table></div></details>`;
 }
 let nbaLive=false;
 async function nba(){
