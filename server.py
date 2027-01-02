@@ -31,13 +31,14 @@ ODDS_KEY = os.environ.get("ODDS_API_KEY") or "DAN_KEY_THE_ODDS_API"
 GIAI_1XBET = {"soccer_epl", "soccer_spain_la_liga", "soccer_italy_serie_a",
               "soccer_france_ligue_one", "soccer_germany_bundesliga", "soccer_uefa_champs_league"}
 
-def goi_1xbet(sport, loc="bookmakers=onexbet&markets=h2h,totals"):
-    cu = CACHE.get(sport)
+def goi_1xbet(sport, loc="bookmakers=onexbet&markets=h2h,totals", han=3600):
+    khoa = (sport, han)
+    cu = CACHE.get(khoa)
     if cu and cu[0] > time.time():
         return cu[1], cu[2]
     url = (f"https://api.the-odds-api.com/v4/sports/{sport}/odds/?apiKey={ODDS_KEY}"
            f"&{loc}&oddsFormat=decimal")
-    ttl = 3600  # mỗi lần gọi tốn 2 credit, gói free có 500/tháng
+    ttl = han  # mỗi lần gọi tốn 2 credit, gói free có 500/tháng
     try:
         with urllib.request.urlopen(url, timeout=20) as r:
             ma, body = 200, json.dumps({"success": 1, "data": json.load(r)}).encode()
@@ -45,7 +46,7 @@ def goi_1xbet(sport, loc="bookmakers=onexbet&markets=h2h,totals"):
         ma, ttl = getattr(e, "code", 502), 300
         loi = "Không lấy được odds 1xBet (kiểm tra ODDS_API_KEY hoặc hết credit)"
         body = json.dumps({"success": 0, "error": {"message": loi}}).encode()
-    CACHE[sport] = (time.time() + ttl, ma, body)
+    CACHE[khoa] = (time.time() + ttl, ma, body)
     return ma, body
 
 class Web(BaseHTTPRequestHandler):
@@ -68,7 +69,7 @@ class Web(BaseHTTPRequestHandler):
         if p == "/":
             self.gui(200, TRANG.read_bytes(), "text/html")
         elif p == "/api/live":
-            self.gui(*goi_api("/fixtures?status=live&per_page=500", 300))
+            self.gui(*goi_api("/fixtures?status=live&per_page=500", 120))
         elif p == "/api/sap-da":
             # làm tròn 30 phút để cache dùng lại được
             t = int(time.time()) // 1800 * 1800
@@ -81,6 +82,10 @@ class Web(BaseHTTPRequestHandler):
             self.gui(*goi_1xbet(xbet[1]))
         elif p == "/api/nba":
             self.gui(*goi_1xbet("basketball_nba", "regions=eu&markets=h2h,spreads,totals"))
+        elif m := re.fullmatch(r"/api/odds-live/(\d+)", p):
+            self.gui(*goi_api(f"/fixtures/{m[1]}/odds?trong-tran=1", 120))
+        elif p == "/api/nba-live":
+            self.gui(*goi_1xbet("basketball_nba", "regions=eu&markets=h2h,spreads,totals", 300))
         elif doi:
             self.gui(*goi_api(f"/teams/{doi[1]}/fixtures?status=finished&per_page=10", 21600))
         elif odds:
