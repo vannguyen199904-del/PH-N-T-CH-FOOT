@@ -227,38 +227,36 @@ for(const t of ["live","sap-da"])$(t).onclick=()=>{
   $("lich").value="";$("nba").className="";tab=t;tran=[];$("ds").innerHTML="";
   $("live").className=t==="live"?"chon":"";$("sap-da").className=t==="live"?"":"chon";tai();
 };
-// Một kèo: giá 1xBet cao hơn nhiều nhất so với xác suất trung bình của các nhà cái khác
-function chonNBA(t){
-  const bet=t.bookmakers.find(b=>b.key==="onexbet");let tot=null;
+// NBA: chỉ kèo chấp và tài/xỉu cả trận
+const giua=a=>{a=[...a].sort((x,y)=>x-y);const n=a.length;return (a[(n-1)>>1]+a[n>>1])/2;};
+const tenKeo=(k,c)=>k==="totals"?`${c.name==="Over"?"Tài":"Xỉu"} ${c.point}`:`${esc(c.name)} ${c.point>0?"+":""}${c.point}`;
+function phanTichNBA(t){
+  const bet=t.bookmakers.find(b=>b.key==="onexbet"),khac=t.bookmakers.filter(b=>b!==bet),ds=[];
   for(const m of bet?.markets||[]){
-    const khop=o=>m.outcomes.every(c=>o.outcomes.some(d=>d.name===c.name&&d.point===c.point));
-    const khac=t.bookmakers.filter(b=>b!==bet).map(b=>b.markets.find(k=>k.key===m.key)).filter(k=>k&&k.outcomes.length===m.outcomes.length&&khop(k));
-    if(khac.length<3)continue;
-    for(const c of m.outcomes){
-      const p=khac.reduce((s,k)=>s+(1/k.outcomes.find(d=>d.name===c.name).price)/k.outcomes.reduce((u,d)=>u+1/d.price,0),0)/khac.length;
-      const loi=p*c.price-1;
-      if(loi>0&&(!tot||loi>tot.loi))tot={c,p,loi};
-    }
+    if(m.key!=="spreads"&&m.key!=="totals")continue;
+    const ks=khac.map(b=>b.markets.find(k=>k.key===m.key)).filter(Boolean);
+    m.outcomes.forEach(c=>{
+      const muc=ks.map(k=>k.outcomes.find(d=>d.name===c.name)?.point).filter(v=>v!=null);
+      // xác suất chỉ lấy từ nhà cái cùng mức kèo
+      const ps=ks.filter(k=>k.outcomes.some(d=>d.name===c.name&&d.point===c.point)).map(k=>(1/k.outcomes.find(d=>d.name===c.name).price)/k.outcomes.reduce((u,d)=>u+1/d.price,0));
+      const tv=muc.length>=3?giua(muc):null;
+      // điểm lợi của mức 1xBet: tài muốn mức thấp, xỉu và chấp muốn mức cao
+      const hon=tv==null?0:(c.name==="Over"?tv-c.point:c.point-tv);
+      const p=ps.length>=3?ps.reduce((u,v)=>u+v,0)/ps.length:null;
+      ds.push({k:m.key,c,tv,hon,p,loi:p==null?null:p*c.price-1});
+    });
   }
-  return tot;
-}
-const tenKeo=(k,c)=>k==="totals"?`${c.name==="Over"?"Tài":"Xỉu"} ${c.point}`:`${esc(c.name)} ${c.point>0?"+":""}${c.point??""}`;
-function deNhat(t){
-  const ks=t.bookmakers.map(b=>b.markets.find(m=>m.key==="h2h")).filter(Boolean);
-  if(!ks.length)return null;
-  return ks[0].outcomes.map(c=>{
-    const ds=ks.map(k=>{const o=k.outcomes.find(d=>d.name===c.name);return o&&{gia:o.price,p:(1/o.price)/k.outcomes.reduce((u,d)=>u+1/d.price,0)};}).filter(Boolean);
-    const x=t.bookmakers.find(b=>b.key==="onexbet")?.markets.find(m=>m.key==="h2h")?.outcomes.find(d=>d.name===c.name);
-    return {ten:c.name,p:ds.reduce((u,d)=>u+d.p,0)/ds.length,gia:x?.price??Math.max(...ds.map(d=>d.gia)),nha:x?"1xBet":"giá cao nhất"};
-  }).sort((a,b)=>b.p-a.p)[0];
+  return ds;
 }
 function theNBA(t){
-  const bet=t.bookmakers.find(b=>b.key==="onexbet"),tot=chonNBA(t);
-  const k=tot&&bet.markets.find(m=>m.outcomes.includes(tot.c)).key;
-  const vip=tot?`<b>${tenKeo(k,tot.c)} @ ${tot.c.price}</b>Xác suất thị trường ${(tot.p*100).toFixed(1)}% · chênh giá +${(tot.loi*100).toFixed(1)}%<br><small>Không đảm bảo thắng</small>`:(d=>d?`<b>${esc(d.ten)} thắng @ ${d.gia}</b>Cửa dễ thắng nhất · ${(d.p*100).toFixed(1)}% · ${d.nha}<br><small>Giá không có lời so với thị trường, rủi ro thua tiền về lâu dài</small>`:"<b>Chưa có kèo</b>")(deNhat(t));
-  const bang=(bet?.markets||[]).map(m=>`<div>${{h2h:"Thắng",spreads:"Chấp",totals:"Tổng điểm"}[m.key]||m.key}: ${m.outcomes.map(c=>`<span class="o">${tenKeo(m.key,c)} · <b>${c.price}</b></span>`).join("")}</div>`).join("")||"1xBet chưa có kèo.";
+  const ds=phanTichNBA(t);
+  const gia=ds.filter(x=>x.loi>0).sort((a,b)=>b.loi-a.loi)[0],muc=ds.filter(x=>x.hon>=1).sort((a,b)=>b.hon-a.hon)[0];
+  const tot=gia||muc||ds.filter(x=>x.p!=null).sort((a,b)=>b.p-a.p)[0];
+  const ly=gia?`Giá có lời ước tính +${(gia.loi*100).toFixed(1)}%`:muc?`Mức 1xBet tốt hơn thị trường ${muc.hon} điểm`:"Lợi thế không rõ, nên bỏ qua";
+  const vip=tot?`<b>${tenKeo(tot.k,tot.c)} @ ${tot.c.price}</b>${tot.p!=null?`Xác suất thị trường ${(tot.p*100).toFixed(1)}%<br>`:""}${ly}<br><small>Không đảm bảo thắng</small>`:"<b>Chưa đủ dữ liệu chấp hoặc tài/xỉu</b>";
+  const bang=ds.map(x=>`<tr><td>${tenKeo(x.k,x.c)}</td><td>${x.c.price}</td><td>${x.tv==null?"-":x.k==="spreads"&&x.tv>0?"+"+x.tv:x.tv}</td><td>${x.p==null?"-":(x.p*100).toFixed(1)+"%"}</td></tr>`).join("");
   const gio=new Date(t.commence_time).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"});
-  return `<details class="tran"><summary>${esc(t.home_team)} vs ${esc(t.away_team)}<br><small>${gio}</small></summary><div class="vip"><span>★ KÈO ĐỀ XUẤT</span>${vip}</div>${bang}</details>`;
+  return `<details class="tran"><summary>${esc(t.home_team)} vs ${esc(t.away_team)}<br><small>${gio}</small></summary><div class="vip"><span>★ KÈO ĐỀ XUẤT</span>${vip}</div><div class="cuon"><table><tr><th>Kèo 1xBet</th><th>Odds</th><th>Mức thị trường</th><th>Xác suất</th></tr>${bang}</table></div></details>`;
 }
 let nbaLive=false;
 async function nba(){
